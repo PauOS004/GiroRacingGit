@@ -1,7 +1,16 @@
 <resources>
     <string name="app_name">GiroRacing</string>
+
+    <!-- Menu -->
     <string name="play">JUGAR</string>
     <string name="shop">TIENDA</string>
+    <string name="leaderboard">CLASIFICACIÓN</string>
+    <string name="settings">AJUSTES</string>
+    <string name="profile">PERFIL</string>
+    <string name="welcome_user">¡Bienvenido, %1$s!</string>
+    <string name="offline">Sin conexión</string>
+
+    <!-- Game -->
     <string name="score">Puntuación: %1$d</string>
     <string name="speed">Velocidad: %1$d km/h</string>
     <string name="freno">FRENO</string>
@@ -9,9 +18,47 @@
     <string name="game_over">¡FIN DEL JUEGO!</string>
     <string name="retry">REINTENTAR</string>
     <string name="menu">MENÚ</string>
+    <string name="new_high_score">¡NUEVO RÉCORD!</string>
+
+    <!-- Shop -->
     <string name="owned">Comprado</string>
     <string name="select">Seleccionar</string>
     <string name="buy">Comprar %1$s</string>
     <string name="formula1">Fórmula 1</string>
     <string name="sedan">Sedán</string>
+
+    <!-- Auth -->
+    <string name="login">INICIAR SESIÓN</string>
+    <string name="login_title">Inicia sesión para competir</string>
+    <string name="register">REGISTRARSE</string>
+    <string name="register_title">Crear cuenta</string>
+    <string name="email">Correo electrónico</string>
+    <string name="password">Contraseña</string>
+    <string name="confirm_password">Confirmar contraseña</string>
+    <string name="display_name">Nombre de usuario</string>
+    <string name="forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="no_account">¿No tienes cuenta? Regístrate</string>
+
+    <!-- Leaderboard -->
+    <string name="no_scores_yet">Aún no hay puntuaciones. ¡Sé el primero!</string>
+
+    <!-- Profile -->
+    <string name="high_score">Récord</string>
+    <string name="games_played">Partidas</string>
+    <string name="global_rank">Ranking Global: #%1$d</string>
+
+    <!-- Settings -->
+    <string name="gameplay_settings">Juego</string>
+    <string name="accelerometer_sensitivity">Sensibilidad del acelerómetro</string>
+    <string name="sensitivity_value">Valor: %1$d</string>
+    <string name="vibration_on_crash">Vibrar al chocar</string>
+    <string name="vibration_description">Vibrar cuando golpeas un obstáculo</string>
+    <string name="network_settings">Red</string>
+    <string name="auto_sync_scores">Sincronizar puntuaciones</string>
+    <string name="auto_sync_description">Subir puntuaciones automáticamente al ranking</string>
+    <string name="wifi_only_mode">Solo Wi-Fi</string>
+    <string name="wifi_only_description">Sincronizar solo con conexión Wi-Fi</string>
+    <string name="notification_settings">Notificaciones</string>
+    <string name="push_notifications">Notificaciones push</string>
+    <string name="notifications_description">Recibir alertas cuando alguien supere tu récord</string>
 </resources>

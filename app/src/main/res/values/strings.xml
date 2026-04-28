@@ -1,7 +1,16 @@
 <resources>
     <string name="app_name">GiroRacing</string>
+
+    <!-- Menu -->
     <string name="play">PLAY</string>
     <string name="shop">SHOP</string>
+    <string name="leaderboard">LEADERBOARD</string>
+    <string name="settings">SETTINGS</string>
+    <string name="profile">PROFILE</string>
+    <string name="welcome_user">Welcome, %1$s!</string>
+    <string name="offline">Offline</string>
+
+    <!-- Game -->
     <string name="score">Score: %1$d</string>
     <string name="speed">Speed: %1$d km/h</string>
     <string name="freno">BRAKE</string>
@@ -9,9 +18,47 @@
     <string name="game_over">GAME OVER!</string>
     <string name="retry">RETRY</string>
     <string name="menu">MENU</string>
+    <string name="new_high_score">NEW HIGH SCORE!</string>
+
+    <!-- Shop -->
     <string name="owned">Owned</string>
     <string name="select">Select</string>
     <string name="buy">Buy %1$s</string>
     <string name="formula1">Formula 1</string>
     <string name="sedan">Sedan</string>
+
+    <!-- Auth -->
+    <string name="login">LOG IN</string>
+    <string name="login_title">Sign in to race</string>
+    <string name="register">REGISTER</string>
+    <string name="register_title">Create account</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="confirm_password">Confirm password</string>
+    <string name="display_name">Display name</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="no_account">Don\'t have an account? Register</string>
+
+    <!-- Leaderboard -->
+    <string name="no_scores_yet">No scores yet. Be the first!</string>
+
+    <!-- Profile -->
+    <string name="high_score">High Score</string>
+    <string name="games_played">Games</string>
+    <string name="global_rank">Global Rank: #%1$d</string>
+
+    <!-- Settings -->
+    <string name="gameplay_settings">Gameplay</string>
+    <string name="accelerometer_sensitivity">Accelerometer sensitivity</string>
+    <string name="sensitivity_value">Value: %1$d</string>
+    <string name="vibration_on_crash">Vibrate on crash</string>
+    <string name="vibration_description">Vibrate when you hit an obstacle</string>
+    <string name="network_settings">Network</string>
+    <string name="auto_sync_scores">Auto-sync scores</string>
+    <string name="auto_sync_description">Automatically upload scores to the leaderboard</string>
+    <string name="wifi_only_mode">Wi-Fi only</string>
+    <string name="wifi_only_description">Only sync when connected to Wi-Fi</string>
+    <string name="notification_settings">Notifications</string>
+    <string name="push_notifications">Push notifications</string>
+    <string name="notifications_description">Receive alerts when someone beats your score</string>
 </resources>

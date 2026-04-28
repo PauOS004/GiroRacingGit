@@ -206,10 +206,10 @@ fun GiroRacingScreen(viewModel: GiroRacingViewModel, onBackToMenu: () -> Unit) {
             drawContextText(speedText, 50f, 250f, size = 60f)
         }
 
-        // Show game over dialog when player crashes
         if (viewModel.isGameOver) {
             GameOverDialog(
                 score = viewModel.score,
+                isNewHighScore = viewModel.isNewHighScore,
                 onRetry = { viewModel.resetGame() },
                 onMenu = onBackToMenu
             )
@@ -217,11 +217,8 @@ fun GiroRacingScreen(viewModel: GiroRacingViewModel, onBackToMenu: () -> Unit) {
     }
 }
 
-/**
- * Dialog shown when the player loses, displaying the score and options to restart.
- */
 @Composable
-fun GameOverDialog(score: Long, onRetry: () -> Unit, onMenu: () -> Unit) {
+fun GameOverDialog(score: Long, isNewHighScore: Boolean = false, onRetry: () -> Unit, onMenu: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -256,6 +253,17 @@ fun GameOverDialog(score: Long, onRetry: () -> Unit, onMenu: () -> Unit) {
                 color = Color(0xFFFFD600),
                 textAlign = TextAlign.Center
             )
+
+            if (isNewHighScore) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(id = R.string.new_high_score),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFF6D00),
+                    textAlign = TextAlign.Center
+                )
+            }
             
             Spacer(modifier = Modifier.height(40.dp))
             

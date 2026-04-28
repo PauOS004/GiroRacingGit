@@ -5,7 +5,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -15,44 +17,81 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_prefs")
 
-/**
- * Handles saving and loading user preferences like the selected car color and model.
- * Uses Jetpack DataStore for persistent storage.
- */
 class UserPreferencesRepository(private val context: Context) {
 
-    private object PreferencesKeys {
+    private object Keys {
         val CAR_COLOR = intPreferencesKey("car_color")
         val CAR_MODEL = stringPreferencesKey("car_model")
+        val ACCELEROMETER_SENSITIVITY = floatPreferencesKey("accelerometer_sensitivity")
+        val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
+        val AUTO_SYNC_SCORES = booleanPreferencesKey("auto_sync_scores")
+        val WIFI_ONLY = booleanPreferencesKey("wifi_only")
+        val DISPLAY_NAME = stringPreferencesKey("display_name")
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     }
 
-    /**
-     * Flow that emits the saved car color, or a default red if nothing is saved.
-     */
-    val carColor: Flow<Color> = context.dataStore.data.map { preferences ->
-        val colorInt = preferences[PreferencesKeys.CAR_COLOR] ?: Color(0xFFE10600).toArgb()
+    val carColor: Flow<Color> = context.dataStore.data.map { prefs ->
+        val colorInt = prefs[Keys.CAR_COLOR] ?: Color(0xFFE10600).toArgb()
         Color(colorInt)
     }
 
-    /**
-     * Flow that emits the saved car model, or F1 by default.
-     */
-    val carModel: Flow<CarModel> = context.dataStore.data.map { preferences ->
-        val modelName = preferences[PreferencesKeys.CAR_MODEL] ?: CarModel.F1.name
-        try {
-            CarModel.valueOf(modelName)
-        } catch (e: IllegalArgumentException) {
-            CarModel.F1
+    val carModel: Flow<CarModel> = context.dataStore.data.map { prefs ->
+        val modelName = prefs[Keys.CAR_MODEL] ?: CarModel.F1.name
+        try { CarModel.valueOf(modelName) } catch (_: IllegalArgumentException) { CarModel.F1 }
+    }
+
+    val accelerometerSensitivity: Flow<Float> = context.dataStore.data.map { prefs ->
+        prefs[Keys.ACCELEROMETER_SENSITIVITY] ?: 18f
+    }
+
+    val vibrationEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.VIBRATION_ENABLED] ?: true
+    }
+
+    val autoSyncScores: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.AUTO_SYNC_SCORES] ?: true
+    }
+
+    val wifiOnly: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.WIFI_ONLY] ?: false
+    }
+
+    val displayName: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[Keys.DISPLAY_NAME] ?: ""
+    }
+
+    val notificationsEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.NOTIFICATIONS_ENABLED] ?: true
+    }
+
+    suspend fun saveCarSkin(color: Color, model: CarModel) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.CAR_COLOR] = color.toArgb()
+            prefs[Keys.CAR_MODEL] = model.name
         }
     }
 
-    /**
-     * Saves the car color and model to the data store.
-     */
-    suspend fun saveCarSkin(color: Color, model: CarModel) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.CAR_COLOR] = color.toArgb()
-            preferences[PreferencesKeys.CAR_MODEL] = model.name
-        }
+    suspend fun saveAccelerometerSensitivity(value: Float) {
+        context.dataStore.edit { prefs -> prefs[Keys.ACCELEROMETER_SENSITIVITY] = value }
+    }
+
+    suspend fun saveVibrationEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs -> prefs[Keys.VIBRATION_ENABLED] = enabled }
+    }
+
+    suspend fun saveAutoSyncScores(enabled: Boolean) {
+        context.dataStore.edit { prefs -> prefs[Keys.AUTO_SYNC_SCORES] = enabled }
+    }
+
+    suspend fun saveWifiOnly(enabled: Boolean) {
+        context.dataStore.edit { prefs -> prefs[Keys.WIFI_ONLY] = enabled }
+    }
+
+    suspend fun saveDisplayName(name: String) {
+        context.dataStore.edit { prefs -> prefs[Keys.DISPLAY_NAME] = name }
+    }
+
+    suspend fun saveNotificationsEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs -> prefs[Keys.NOTIFICATIONS_ENABLED] = enabled }
     }
 }

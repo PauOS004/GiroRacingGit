@@ -9,30 +9,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.giroracing.data.ConnectivityObserver
+import com.example.giroracing.data.ConnectivityStatus
+import com.example.giroracing.data.FirestoreRepository
 import com.example.giroracing.data.UserPreferencesRepository
+import com.example.giroracing.model.User
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlin.random.Random
 
-/**
- * Simple data class for obstacles on the road.
- */
 data class Obstacle(val xOffset: Float, var y: Float, val color: Color)
 
-/**
- * Available car models in the game.
- */
 enum class CarModel {
     F1, SEDAN
 }
 
-/**
- * Handles all the game logic, state, and car physics.
- * Communicates with the repository to persist selected car skins.
- */
-class GiroRacingViewModel(private val repository: UserPreferencesRepository) : ViewModel() {
-    
-    // Game state variables
+class GiroRacingViewModel(
+    private val repository: UserPreferencesRepository,
+    private val firestoreRepository: FirestoreRepository,
+    private val connectivityObserver: ConnectivityObserver
+) : ViewModel() {
+
     var carXOffsetPx by mutableFloatStateOf(0f)
         private set
 
@@ -55,46 +55,111 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
 
     var carColor by mutableStateOf(Color(0xFFE10600))
         private set
-        
+
     var carModel by mutableStateOf(CarModel.F1)
+        private set
+
+    var isNewHighScore by mutableStateOf(false)
+        private set
+
+    var connectivityStatus by mutableStateOf(ConnectivityStatus.AVAILABLE)
+        private set
+
+    var userProfile by mutableStateOf<User?>(null)
+        private set
+
+    var accelerometerSensitivity by mutableFloatStateOf(18f)
+        private set
+
+    var vibrationEnabled by mutableStateOf(true)
+        private set
+
+    var autoSyncScores by mutableStateOf(true)
+        private set
+
+    var wifiOnly by mutableStateOf(false)
+        private set
+
+    var notificationsEnabled by mutableStateOf(true)
         private set
 
     val obstacles = mutableStateListOf<Obstacle>()
 
-    // Constants for car movement and game feel
     private val maxSpeed = 50f
     private val accelerationRate = 0.35f
     private val decelerationRate = 0.05f
     private val brakeForce = 0.8f
-    
+
     private var lastSpawnTime = 0L
 
     init {
-        // Load saved car preferences when the ViewModel is created
         viewModelScope.launch {
-            repository.carColor.collectLatest { color ->
-                carColor = color
-            }
+            repository.carColor.collectLatest { carColor = it }
         }
         viewModelScope.launch {
-            repository.carModel.collectLatest { model ->
-                carModel = model
-            }
+            repository.carModel.collectLatest { carModel = it }
+        }
+        viewModelScope.launch {
+            repository.accelerometerSensitivity.collectLatest { accelerometerSensitivity = it }
+        }
+        viewModelScope.launch {
+            repository.vibrationEnabled.collectLatest { vibrationEnabled = it }
+        }
+        viewModelScope.launch {
+            repository.autoSyncScores.collectLatest { autoSyncScores = it }
+        }
+        viewModelScope.launch {
+            repository.wifiOnly.collectLatest { wifiOnly = it }
+        }
+        viewModelScope.launch {
+            repository.notificationsEnabled.collectLatest { notificationsEnabled = it }
+        }
+        viewModelScope.launch {
+            connectivityObserver.observe().collectLatest { connectivityStatus = it }
         }
     }
 
-    /**
-     * Updates car position based on accelerometer tilt.
-     */
+    fun loadUserProfile() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        viewModelScope.launch {
+            userProfile = firestoreRepository.getUser(uid)
+        }
+    }
+
+    fun initializeUserInFirestore(uid: String, email: String, displayName: String) {
+        viewModelScope.launch {
+            val existing = firestoreRepository.getUser(uid)
+            if (existing == null) {
+                val token = try {
+                    FirebaseMessaging.getInstance().token.await()
+                } catch (_: Exception) { "" }
+
+                firestoreRepository.createOrUpdateUser(
+                    User(
+                        uid = uid,
+                        email = email,
+                        displayName = displayName,
+                        fcmToken = token
+                    )
+                )
+            } else {
+                try {
+                    val token = FirebaseMessaging.getInstance().token.await()
+                    if (token != existing.fcmToken) {
+                        firestoreRepository.updateFcmToken(uid, token)
+                    }
+                } catch (_: Exception) {}
+            }
+            loadUserProfile()
+        }
+    }
+
     fun updateOffset(tiltX: Float) {
         if (isGameOver) return
-        val sensitivity = if (currentSpeed > 0) 18f else 0f
+        val sensitivity = if (currentSpeed > 0) accelerometerSensitivity else 0f
         carXOffsetPx -= (tiltX * sensitivity)
     }
 
-    /**
-     * Keeps the car within the road boundaries.
-     */
     fun limitOffset(minX: Float, maxX: Float) {
         carXOffsetPx = carXOffsetPx.coerceIn(minX, maxX)
     }
@@ -107,9 +172,6 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
         isBraking = active
     }
 
-    /**
-     * Updates the car's appearance and saves it to data store.
-     */
     fun setCarSkin(color: Color, model: CarModel) {
         carColor = color
         carModel = model
@@ -118,13 +180,11 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
         }
     }
 
-    /**
-     * Resets game variables for a new round.
-     */
     fun resetGame() {
         carXOffsetPx = 0f
         obstacles.clear()
         isGameOver = false
+        isNewHighScore = false
         score = 0
         currentSpeed = 0f
         isAccelerating = false
@@ -132,9 +192,30 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
         lastSpawnTime = System.currentTimeMillis()
     }
 
-    /**
-     * Main game loop function. Updates movement, checks for collisions, and spawns obstacles.
-     */
+    fun onGameOver() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val displayName = FirebaseAuth.getInstance().currentUser?.displayName ?: "Player"
+
+        val canSync = autoSyncScores && when {
+            wifiOnly -> connectivityObserver.isOnWifi()
+            else -> connectivityStatus == ConnectivityStatus.AVAILABLE
+        }
+
+        if (canSync) {
+            viewModelScope.launch {
+                try {
+                    isNewHighScore = firestoreRepository.submitScore(
+                        uid = uid,
+                        displayName = displayName,
+                        score = score,
+                        carModel = carModel.name
+                    )
+                    loadUserProfile()
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
     fun updateGame(
         canvasHeight: Float,
         roadWidth: Float,
@@ -145,7 +226,6 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
     ) {
         if (isGameOver) return
 
-        // Speed physics
         if (isBraking) {
             currentSpeed = (currentSpeed - brakeForce).coerceAtLeast(0f)
         } else if (isAccelerating) {
@@ -154,11 +234,9 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
             currentSpeed = (currentSpeed - decelerationRate).coerceAtLeast(0f)
         }
 
-        // Score based on speed
         score += (currentSpeed * currentSpeed / 50f).toLong()
         roadOffset = (roadOffset + currentSpeed) % 100f
 
-        // Obstacle movement and collision detection
         val iterator = obstacles.iterator()
         while (iterator.hasNext()) {
             val obstacle = iterator.next()
@@ -166,13 +244,14 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
 
             val currentCarX = centerX + carXOffsetPx
             val obstacleX = centerX + obstacle.xOffset
-            
+
             if (checkCollision(
                     currentCarX, carY, carWidth, carHeight,
                     obstacleX, obstacle.y, carWidth * 0.8f, carHeight * 0.8f
                 )
             ) {
                 isGameOver = true
+                onGameOver()
             }
 
             if (obstacle.y > canvasHeight) {
@@ -180,7 +259,6 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
             }
         }
 
-        // Randomly spawn new obstacles based on current speed
         val currentTime = System.currentTimeMillis()
         if (currentSpeed > 5f) {
             val spawnInterval = (1500 * (15f / currentSpeed)).toLong().coerceAtLeast(350L)
@@ -189,7 +267,7 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
                 val roadLeft = -roadWidth / 2 + margin
                 val roadRight = roadWidth / 2 - carWidth - margin
                 val randomX = Random.nextFloat() * (roadRight - roadLeft) + roadLeft
-                
+
                 obstacles.add(
                     Obstacle(
                         randomX,
@@ -202,9 +280,6 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
         }
     }
 
-    /**
-     * Checks if the car's bounding box overlaps with an obstacle's bounding box.
-     */
     private fun checkCollision(
         px: Float, py: Float, pw: Float, ph: Float,
         ox: Float, oy: Float, ow: Float, oh: Float
@@ -220,5 +295,25 @@ class GiroRacingViewModel(private val repository: UserPreferencesRepository) : V
         val oBottom = oy + oh
 
         return pLeft < oRight && pRight > oLeft && pTop < oBottom && pBottom > oTop
+    }
+
+    fun saveSensitivity(value: Float) {
+        viewModelScope.launch { repository.saveAccelerometerSensitivity(value) }
+    }
+
+    fun saveVibration(enabled: Boolean) {
+        viewModelScope.launch { repository.saveVibrationEnabled(enabled) }
+    }
+
+    fun saveAutoSync(enabled: Boolean) {
+        viewModelScope.launch { repository.saveAutoSyncScores(enabled) }
+    }
+
+    fun saveWifiOnly(enabled: Boolean) {
+        viewModelScope.launch { repository.saveWifiOnly(enabled) }
+    }
+
+    fun saveNotifications(enabled: Boolean) {
+        viewModelScope.launch { repository.saveNotificationsEnabled(enabled) }
     }
 }

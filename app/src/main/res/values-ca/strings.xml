@@ -1,7 +1,16 @@
 <resources>
     <string name="app_name">GiroRacing</string>
+
+    <!-- Menu -->
     <string name="play">JUGAR</string>
     <string name="shop">BOTIGA</string>
+    <string name="leaderboard">CLASSIFICACIÓ</string>
+    <string name="settings">AJUSTOS</string>
+    <string name="profile">PERFIL</string>
+    <string name="welcome_user">Benvingut, %1$s!</string>
+    <string name="offline">Sense connexió</string>
+
+    <!-- Game -->
     <string name="score">Puntuació: %1$d</string>
     <string name="speed">Velocitat: %1$d km/h</string>
     <string name="freno">FRE</string>
@@ -9,9 +18,47 @@
     <string name="game_over">FI DEL JOC!</string>
     <string name="retry">REINTENTAR</string>
     <string name="menu">MENÚ</string>
+    <string name="new_high_score">NOU RÈCORD!</string>
+
+    <!-- Shop -->
     <string name="owned">Comprat</string>
     <string name="select">Seleccionar</string>
     <string name="buy">Comprar %1$s</string>
     <string name="formula1">Fórmula 1</string>
     <string name="sedan">Sedan</string>
+
+    <!-- Auth -->
+    <string name="login">INICIAR SESSIÓ</string>
+    <string name="login_title">Inicia sessió per competir</string>
+    <string name="register">REGISTRAR-SE</string>
+    <string name="register_title">Crear compte</string>
+    <string name="email">Correu electrònic</string>
+    <string name="password">Contrasenya</string>
+    <string name="confirm_password">Confirmar contrasenya</string>
+    <string name="display_name">Nom d\'usuari</string>
+    <string name="forgot_password">Has oblidat la contrasenya?</string>
+    <string name="no_account">No tens compte? Registra\'t</string>
+
+    <!-- Leaderboard -->
+    <string name="no_scores_yet">Encara no hi ha puntuacions. Sigues el primer!</string>
+
+    <!-- Profile -->
+    <string name="high_score">Rècord</string>
+    <string name="games_played">Partides</string>
+    <string name="global_rank">Rànquing Global: #%1$d</string>
+
+    <!-- Settings -->
+    <string name="gameplay_settings">Joc</string>
+    <string name="accelerometer_sensitivity">Sensibilitat de l\'acceleròmetre</string>
+    <string name="sensitivity_value">Valor: %1$d</string>
+    <string name="vibration_on_crash">Vibrar en xocar</string>
+    <string name="vibration_description">Vibrar quan xoques amb un obstacle</string>
+    <string name="network_settings">Xarxa</string>
+    <string name="auto_sync_scores">Sincronitzar puntuacions</string>
+    <string name="auto_sync_description">Pujar puntuacions automàticament al rànquing</string>
+    <string name="wifi_only_mode">Només Wi-Fi</string>
+    <string name="wifi_only_description">Sincronitzar només amb connexió Wi-Fi</string>
+    <string name="notification_settings">Notificacions</string>
+    <string name="push_notifications">Notificacions push</string>
+    <string name="notifications_description">Rebre alertes quan algú superi el teu rècord</string>
 </resources>
